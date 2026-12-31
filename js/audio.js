@@ -1,15 +1,25 @@
 /**
- * Âm thanh nghi thức Tết cho US Tarot House:
- * - Đoạn nhạc vui nhộn (Cute Circus) phát 3.8–4s trong lúc lắc ống xăm
- * - Tiếng chuông ngũ cung khai xuân khi rút xong lá quẻ
- * - Fallback tiếng thẻ tre tổng hợp bằng Web Audio nếu trình duyệt chặn media
+ * Bộ phát âm thanh ổn định cho cả điện thoại (iOS Safari, Android Chrome, Zalo/IG WebView) & máy tính:
+ * - Tải sẵn file nhạc nhẹ assets/shake-music.m4a (~54 KB, chỉ chứa âm thanh AAC 44.1kHz)
+ * - Giải mã sớm vào Web Audio AudioBuffer ngay khi khách chạm lần đầu (độ trễ 0ms, không bị chặn autoplay)
+ * - Dự phòng tự động bằng thẻ <audio preload="auto"> nếu buffer chưa kịp giải mã
  */
+
+const SHAKE_AUDIO_URL = './assets/shake-music.m4a';
 
 class TetAudioEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
-    this.shakePlayer = null;
+
+    this.rawAudioPromise = null;
+    this.rawAudioBytes = null;
+    this.shakeBuffer = null;
+    this.decodingPromise = null;
+
+    this.activeBufferSource = null;
+    this.activeGainNode = null;
+    this.htmlAudioEl = null;
     this.fadeInterval = null;
     this.stopTimer = null;
 
@@ -19,6 +29,48 @@ class TetAudioEngine {
     } catch {
       // Ignore storage access errors
     }
+
+    this.initPreload();
+  }
+
+  initPreload() {
+    // Tải trước 54KB nhạc M4A ngay khi mở trang để lúc bấm lắc phát ngay lập tức
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    this.rawAudioPromise = fetch(SHAKE_AUDIO_URL)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((buf) => {
+        if (buf && buf.byteLength > 0) {
+          this.rawAudioBytes = buf;
+        }
+        return this.rawAudioBytes;
+      })
+      .catch(() => null);
+
+    // Mở khóa AudioContext & giải mã sẵn ngay ở cú chạm đầu tiên của khách (chọn chủ đề / tình huống)
+    const unlockOnce = () => {
+      if (this.enabled) {
+        this.ensureContext();
+        this.prepareDecodedBuffer();
+      }
+      window.removeEventListener('pointerdown', unlockOnce, true);
+      window.removeEventListener('touchstart', unlockOnce, true);
+      window.removeEventListener('keydown', unlockOnce, true);
+    };
+    window.addEventListener('pointerdown', unlockOnce, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlockOnce, { capture: true, passive: true });
+    window.addEventListener('keydown', unlockOnce, { capture: true, passive: true });
+  }
+
+  getHtmlAudioEl() {
+    if (!this.htmlAudioEl) {
+      this.htmlAudioEl = document.getElementById('shake-audio');
+      if (!this.htmlAudioEl) {
+        this.htmlAudioEl = new Audio(SHAKE_AUDIO_URL);
+        this.htmlAudioEl.preload = 'auto';
+        this.htmlAudioEl.playsInline = true;
+      }
+    }
+    return this.htmlAudioEl;
   }
 
   isEnabled() {
@@ -33,6 +85,8 @@ class TetAudioEngine {
       // Ignore
     }
     if (this.enabled) {
+      this.ensureContext();
+      this.prepareDecodedBuffer();
       this.playTap();
     } else {
       this.stopShakeMusic();
@@ -53,6 +107,45 @@ class TetAudioEngine {
     return this.ctx;
   }
 
+  prepareDecodedBuffer() {
+    if (this.shakeBuffer || this.decodingPromise) return this.decodingPromise;
+    const ctx = this.ensureContext();
+    if (!ctx) return null;
+
+    this.decodingPromise = (this.rawAudioBytes
+      ? Promise.resolve(this.rawAudioBytes)
+      : this.rawAudioPromise || Promise.resolve(null)
+    )
+      .then((buf) => {
+        if (!buf) return null;
+        // Clone ArrayBuffer vì decodeAudioData sẽ detach buffer gốc
+        const copy = buf.slice(0);
+        return new Promise((resolve) => {
+          const maybePromise = ctx.decodeAudioData(
+            copy,
+            (decoded) => resolve(decoded),
+            () => resolve(null)
+          );
+          if (maybePromise && typeof maybePromise.then === 'function') {
+            maybePromise.then(resolve).catch(() => resolve(null));
+          }
+        });
+      })
+      .then((decoded) => {
+        if (decoded) {
+          this.shakeBuffer = decoded;
+        }
+        this.decodingPromise = null;
+        return decoded;
+      })
+      .catch(() => {
+        this.decodingPromise = null;
+        return null;
+      });
+
+    return this.decodingPromise;
+  }
+
   playTap() {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -60,9 +153,9 @@ class TetAudioEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
-    gain.gain.setValueAtTime(0.06, now);
+    osc.frequency.setValueAtTime(560, now);
+    osc.frequency.exponentialRampToValueAtTime(360, now + 0.06);
+    gain.gain.setValueAtTime(0.09, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -88,7 +181,7 @@ class TetAudioEngine {
     filter.Q.setValueAtTime(4.5, t);
 
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.11, t + 0.004);
+    gain.gain.linearRampToValueAtTime(0.18, t + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
 
     osc.connect(filter);
@@ -119,10 +212,30 @@ class TetAudioEngine {
       clearTimeout(this.stopTimer);
       this.stopTimer = null;
     }
-    if (this.shakePlayer) {
+    if (this.activeBufferSource) {
       try {
-        this.shakePlayer.pause();
-        this.shakePlayer.currentTime = 0;
+        this.activeBufferSource.stop();
+        this.activeBufferSource.disconnect();
+      } catch {
+        // Ignore already stopped
+      }
+      this.activeBufferSource = null;
+    }
+    if (this.activeGainNode) {
+      try {
+        this.activeGainNode.disconnect();
+      } catch {
+        // Ignore
+      }
+      this.activeGainNode = null;
+    }
+    const el = this.htmlAudioEl;
+    if (el) {
+      try {
+        el.pause();
+        if (el.readyState >= 1) {
+          el.currentTime = 0;
+        }
       } catch {
         // Ignore
       }
@@ -130,46 +243,82 @@ class TetAudioEngine {
   }
 
   /**
-   * Phát đoạn nhạc ngắn (~4 giây) khi khách lắc ống xăm xin quẻ
+   * Phát đoạn nhạc Cute Circus (~4 giây) khi lắc ống xăm
+   * Ưu tiên HTML5 <audio> (54 KB M4A) để phát ra loa ngay cả khi iPhone bật nút gạt im lặng;
+   * chỉ dùng Web Audio AudioBuffer / tiếng tre dự phòng nếu thẻ <audio> bị chặn.
    */
   playShakeMusic(durationMs = 4000) {
     this.stopShakeMusic();
     if (!this.enabled) return;
 
-    try {
-      if (!this.shakePlayer) {
-        this.shakePlayer = new Audio('./assets/shake-music.mp4');
-        this.shakePlayer.preload = 'auto';
-        this.shakePlayer.playsInline = true;
-      }
-      this.shakePlayer.currentTime = 0;
-      this.shakePlayer.volume = 0.72;
+    this.ensureContext();
+    this.prepareDecodedBuffer();
 
-      const playPromise = this.shakePlayer.play();
+    const playWebAudioFallback = () => {
+      const ctx = this.ensureContext();
+      const durationSec = durationMs / 1000;
+      if (ctx && this.shakeBuffer) {
+        try {
+          const source = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          source.buffer = this.shakeBuffer;
+
+          const now = ctx.currentTime;
+          const fadeStart = now + Math.max(0.5, durationSec - 0.55);
+          gain.gain.setValueAtTime(0.95, now);
+          gain.gain.setValueAtTime(0.95, fadeStart);
+          gain.gain.linearRampToValueAtTime(0.001, now + durationSec);
+
+          source.connect(gain);
+          gain.connect(ctx.destination);
+          source.start(now, 0, durationSec + 0.05);
+
+          this.activeBufferSource = source;
+          this.activeGainNode = gain;
+          source.onended = () => {
+            if (this.activeBufferSource === source) {
+              this.activeBufferSource = null;
+              this.activeGainNode = null;
+            }
+          };
+          return;
+        } catch {
+          // Fall through to synthesized clack
+        }
+      }
+      this.playShakeFallback();
+    };
+
+    try {
+      const el = this.getHtmlAudioEl();
+      el.muted = false;
+      el.volume = 0.95;
+      if (el.readyState >= 1) {
+        el.currentTime = 0;
+      }
+
+      const playPromise = el.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
-          this.playShakeFallback();
+          playWebAudioFallback();
         });
       }
 
-      // Nhỏ dần âm lượng 550ms cuối để chuyển sang chuông quẻ thật mượt
-      const fadeStart = Math.max(400, durationMs - 550);
+      const fadeStartMs = Math.max(500, durationMs - 550);
       this.stopTimer = setTimeout(() => {
         const steps = 10;
         let step = 0;
-        const startVol = this.shakePlayer ? this.shakePlayer.volume : 0.72;
+        const startVol = el.volume || 0.95;
         this.fadeInterval = setInterval(() => {
           step += 1;
-          if (this.shakePlayer) {
-            this.shakePlayer.volume = Math.max(0, startVol * (1 - step / steps));
-          }
+          el.volume = Math.max(0, startVol * (1 - step / steps));
           if (step >= steps) {
             this.stopShakeMusic();
           }
         }, 55);
-      }, fadeStart);
+      }, fadeStartMs);
     } catch {
-      this.playShakeFallback();
+      playWebAudioFallback();
     }
   }
 
@@ -187,12 +336,12 @@ class TetAudioEngine {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.08, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.85);
+      gain.gain.linearRampToValueAtTime(0.16, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.9);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + 0.9);
+      osc.stop(start + 0.95);
     });
   }
 }
