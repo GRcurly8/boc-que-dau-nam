@@ -1,18 +1,23 @@
 /**
- * Âm thanh nghi thức Tết tổng hợp bằng Web Audio API (0 dependency, siêu nhẹ cho mobile)
- * - Tiếng lắc ống xăm tre gỗ (rattle)
- * - Tiếng chuông ngũ cung khai xuân khi hiện quẻ (pentatonic chime)
+ * Âm thanh nghi thức Tết cho US Tarot House:
+ * - Đoạn nhạc vui nhộn (Cute Circus) phát 3.8–4s trong lúc lắc ống xăm
+ * - Tiếng chuông ngũ cung khai xuân khi rút xong lá quẻ
+ * - Fallback tiếng thẻ tre tổng hợp bằng Web Audio nếu trình duyệt chặn media
  */
 
 class TetAudioEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.shakePlayer = null;
+    this.fadeInterval = null;
+    this.stopTimer = null;
+
     try {
       const saved = localStorage.getItem('tet_que_sound');
       if (saved === 'off') this.enabled = false;
     } catch {
-      // Ignore storage access errors in private browsing
+      // Ignore storage access errors
     }
   }
 
@@ -29,6 +34,8 @@ class TetAudioEngine {
     }
     if (this.enabled) {
       this.playTap();
+    } else {
+      this.stopShakeMusic();
     }
     return this.enabled;
   }
@@ -63,15 +70,10 @@ class TetAudioEngine {
     osc.stop(now + 0.075);
   }
 
-  /**
-   * Mô phỏng tiếng thẻ tre va nhẹ trong ống xăm
-   */
   playBambooClack(offsetSec = 0, pitchShift = 1) {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime + offsetSec;
-
-    // Tạo tiếng gõ tre rỗng bằng 2 cộng hưởng bandpass + sóng tam giác ngắn
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
@@ -86,7 +88,7 @@ class TetAudioEngine {
     filter.Q.setValueAtTime(4.5, t);
 
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.14, t + 0.004);
+    gain.gain.linearRampToValueAtTime(0.11, t + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
 
     osc.connect(filter);
@@ -97,62 +99,100 @@ class TetAudioEngine {
     osc.stop(t + 0.06);
   }
 
-  playShakeSequence() {
+  playShakeFallback() {
     if (!this.enabled) return;
     const pattern = [
-      [0.02, 0.95],
-      [0.11, 1.12],
-      [0.21, 0.88],
-      [0.32, 1.08],
-      [0.41, 1.18],
-      [0.53, 0.92],
-      [0.64, 1.05],
-      [0.75, 1.16],
-      [0.86, 0.97],
-      [0.97, 1.22],
+      [0.05, 0.95], [0.22, 1.12], [0.42, 0.9], [0.64, 1.08],
+      [0.86, 1.16], [1.1, 0.94], [1.34, 1.06], [1.6, 1.14],
+      [1.86, 0.96], [2.14, 1.1], [2.42, 0.92], [2.72, 1.16],
+      [3.02, 0.98], [3.32, 1.12],
     ];
     pattern.forEach(([time, pitch]) => this.playBambooClack(time, pitch));
   }
 
+  stopShakeMusic() {
+    if (this.fadeInterval) {
+      clearInterval(this.fadeInterval);
+      this.fadeInterval = null;
+    }
+    if (this.stopTimer) {
+      clearTimeout(this.stopTimer);
+      this.stopTimer = null;
+    }
+    if (this.shakePlayer) {
+      try {
+        this.shakePlayer.pause();
+        this.shakePlayer.currentTime = 0;
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
   /**
-   * Chuỗi âm ngũ cung (C5 - D5 - E5 - G5 - A5 - C6) thanh thoát ngày Tết
+   * Phát đoạn nhạc ngắn (~4 giây) khi khách lắc ống xăm xin quẻ
    */
+  playShakeMusic(durationMs = 4000) {
+    this.stopShakeMusic();
+    if (!this.enabled) return;
+
+    try {
+      if (!this.shakePlayer) {
+        this.shakePlayer = new Audio('./assets/shake-music.mp4');
+        this.shakePlayer.preload = 'auto';
+        this.shakePlayer.playsInline = true;
+      }
+      this.shakePlayer.currentTime = 0;
+      this.shakePlayer.volume = 0.72;
+
+      const playPromise = this.shakePlayer.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          this.playShakeFallback();
+        });
+      }
+
+      // Nhỏ dần âm lượng 550ms cuối để chuyển sang chuông quẻ thật mượt
+      const fadeStart = Math.max(400, durationMs - 550);
+      this.stopTimer = setTimeout(() => {
+        const steps = 10;
+        let step = 0;
+        const startVol = this.shakePlayer ? this.shakePlayer.volume : 0.72;
+        this.fadeInterval = setInterval(() => {
+          step += 1;
+          if (this.shakePlayer) {
+            this.shakePlayer.volume = Math.max(0, startVol * (1 - step / steps));
+          }
+          if (step >= steps) {
+            this.stopShakeMusic();
+          }
+        }, 55);
+      }, fadeStart);
+    } catch {
+      this.playShakeFallback();
+    }
+  }
+
   playRevealChime(isTopTier = false) {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const notes = isTopTier
-      ? [523.25, 659.25, 783.99, 880.0, 1046.5] // Ngũ cung rạng rỡ
-      : [440.0, 523.25, 659.25, 783.99]; // Ngũ cung ấm áp
+      ? [523.25, 659.25, 783.99, 880.0, 1046.5]
+      : [440.0, 523.25, 659.25, 783.99];
 
     notes.forEach((freq, i) => {
       const start = ctx.currentTime + i * 0.085;
       const osc = ctx.createOscillator();
-      const harmonic = ctx.createOscillator();
       const gain = ctx.createGain();
-
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
-
-      harmonic.type = 'triangle';
-      harmonic.frequency.setValueAtTime(freq * 2, start);
-
-      const harmGain = ctx.createGain();
-      harmGain.gain.setValueAtTime(0.02, start);
-      harmGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
-
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.09, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.95);
-
+      gain.gain.linearRampToValueAtTime(0.08, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.85);
       osc.connect(gain);
-      harmonic.connect(harmGain);
-      harmGain.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start(start);
-      harmonic.start(start);
-      osc.stop(start + 1.0);
-      harmonic.stop(start + 0.5);
+      osc.stop(start + 0.9);
     });
   }
 }

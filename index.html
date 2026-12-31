@@ -72,19 +72,19 @@
             <p class="hero-subtitle">Chọn đúng tình huống bạn đang gặp để lá quẻ giải sát thực tế nhất</p>
           </div>
 
-          <!-- Minh họa vẽ tay mèo US Tarot House ôm ống xăm Tết -->
+          <!-- Minh họa mèo Tết xin xăm của US Tarot House -->
           <button
             type="button"
             id="tube-trigger-btn"
             class="mascot-stage"
-            aria-label="Chạm vào ống xăm để gieo quẻ Kinh Dịch ngẫu nhiên"
+            aria-label="Chạm vào mèo xin xăm để lắc ống xăm gieo quẻ Kinh Dịch ngẫu nhiên"
           >
             <img
               src="./assets/tet-kitty-tube.jpg"
-              alt="Mèo trắng đội mũ phù thủy US Tarot House ôm ống xăm Tết đỏ kèm hoa mai vàng"
+              alt="Mèo đội nón lá hoa đào mặc áo dài đỏ ôm ống xăm Tết giữa bánh chưng, lì xì và hoa mai"
               class="mascot-img"
-              width="240"
-              height="233"
+              width="220"
+              height="220"
               fetchpriority="high"
             />
             <span id="drawn-stick-pill" class="drawn-stick-pill" hidden>
@@ -259,7 +259,7 @@
     <section id="view-library" class="view-panel" aria-labelledby="library-heading" hidden>
       <div class="panel-header">
         <h2 id="library-heading" class="panel-title">Thư viện 64 quẻ Kinh Dịch</h2>
-        <p class="panel-sub">Tra cứu nhanh theo thứ tự Văn Vương chuẩn cổ điển</p>
+        <p class="panel-sub">Xếp từ Đại Cát đến Thận Trọng · Ấn vào từng quẻ để xem sơ lược</p>
 
         <div class="search-shell">
           <label for="library-search" class="sr-only">Tìm tên quẻ hoặc số thứ tự</label>
@@ -345,6 +345,31 @@
       </button>
     </div>
   </nav>
+
+  <!-- Modal xem nhanh sơ lược quẻ trong Thư viện 64 quẻ -->
+  <div id="hex-preview-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="preview-title" hidden>
+    <div class="modal-box preview-modal-box">
+      <div class="preview-top-row">
+        <span id="preview-meta" class="result-code tabular-nums">Quẻ 01 / 64 · Hành Kim</span>
+        <span id="preview-badge" class="status-tag tag-dai-cat">Đại Cát</span>
+      </div>
+
+      <h3 id="preview-title" class="preview-title">Thuần Càn</h3>
+      <p id="preview-trigrams" class="preview-trigrams">Trên: Càn (Trời) · Dưới: Càn (Trời)</p>
+
+      <div class="preview-hex-row">
+        <div id="preview-hex-lines" class="hex-lines-stack" aria-hidden="true"></div>
+        <div id="preview-poem" class="preview-poem"></div>
+      </div>
+
+      <p id="preview-summary" class="preview-summary"></p>
+      <p id="preview-advice" class="preview-advice"></p>
+
+      <div class="preview-actions">
+        <button type="button" id="preview-close-btn" class="btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal xác nhận xóa lịch sử -->
   <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>

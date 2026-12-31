@@ -91,6 +91,18 @@ const dom = {
   confirmModal: document.getElementById('confirm-modal'),
   confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
   confirmOkBtn: document.getElementById('confirm-ok-btn'),
+
+  hexPreviewModal: document.getElementById('hex-preview-modal'),
+  previewMeta: document.getElementById('preview-meta'),
+  previewBadge: document.getElementById('preview-badge'),
+  previewTitle: document.getElementById('preview-title'),
+  previewTrigrams: document.getElementById('preview-trigrams'),
+  previewHexLines: document.getElementById('preview-hex-lines'),
+  previewPoem: document.getElementById('preview-poem'),
+  previewSummary: document.getElementById('preview-summary'),
+  previewAdvice: document.getElementById('preview-advice'),
+  previewCloseBtn: document.getElementById('preview-close-btn'),
+
   toast: document.getElementById('toast'),
 };
 
@@ -411,19 +423,19 @@ function triggerDrawRitual() {
   state.isDrawing = true;
   dom.drawCtaBtn.disabled = true;
   dom.drawCtaLabel.textContent = 'Đang lắc ống xăm...';
-  dom.ritualStatus.textContent = 'Giữ suy nghĩ về điều bạn vừa chọn trong vài giây nha';
+  dom.ritualStatus.textContent = 'Mèo đang lắc ống xăm xin quẻ cho bạn (khoảng 4 giây)...';
   dom.drawnStickPill.hidden = true;
   dom.tubeBtn.classList.add('is-shaking');
 
   if (navigator.vibrate) {
     try {
-      navigator.vibrate([20, 60, 20, 60, 30]);
+      navigator.vibrate([25, 120, 25, 120, 25, 120, 35]);
     } catch {
       // Ignore
     }
   }
 
-  audioEngine.playShakeSequence();
+  audioEngine.playShakeMusic(3900);
 
   const t1 = setTimeout(() => {
     dom.tubeBtn.classList.remove('is-shaking');
@@ -431,7 +443,7 @@ function triggerDrawRitual() {
     dom.drawnStickPill.hidden = false;
     dom.ritualStatus.textContent = `Đã rút được Quẻ ${hexagram.code} · ${hexagram.name}`;
     audioEngine.playRevealChime(hexagram.rating === 'dai-cat' || hexagram.rating === 'thuong-cat');
-  }, 900);
+  }, 3850);
 
   const t2 = setTimeout(() => {
     state.isDrawing = false;
@@ -439,7 +451,7 @@ function triggerDrawRitual() {
     dom.drawCtaLabel.textContent = 'Gieo quẻ mới';
     addHistoryEntry(reading);
     renderReading(reading, { scrollToCard: true });
-  }, 1250);
+  }, 4300);
 
   state.drawTimers.push(t1, t2);
 }
@@ -457,7 +469,7 @@ function renderLibrary() {
       `${h.id} ${h.code} ${h.name} ${h.shortName} ${h.han} ${h.element} ${h.keywords.join(' ')}`
     );
     return hay.includes(q);
-  });
+  }).sort((a, b) => b.ratingMeta.score - a.ratingMeta.score || a.id - b.id);
 
   if (filtered.length === 0) {
     dom.libraryGrid.innerHTML = '';
@@ -653,6 +665,45 @@ function closeConfirmModal() {
   }
 }
 
+function openHexPreviewModal(hex, opener) {
+  lastModalOpener = opener || document.activeElement;
+  dom.previewMeta.textContent = `Quẻ ${hex.code} / 64 · ${hex.han} · Hành ${hex.element}`;
+  dom.previewBadge.className = `status-tag tag-${hex.rating}`;
+  dom.previewBadge.textContent = hex.ratingMeta.label;
+  dom.previewTitle.textContent = hex.name;
+  dom.previewTrigrams.textContent = `Trên: ${hex.upperTrigram.name} (${hex.upperTrigram.nature}) · Dưới: ${hex.lowerTrigram.name} (${hex.lowerTrigram.nature})`;
+
+  let linesHtml = '';
+  for (let idx = 5; idx >= 0; idx--) {
+    const isYang = hex.lines[idx] === 1;
+    linesHtml += `
+      <div class="hex-line-row">
+        <div class="hex-bars">
+          ${
+            isYang
+              ? '<span class="hex-bar hex-bar-solid"></span>'
+              : '<span class="hex-bar hex-bar-broken"></span><span class="hex-bar hex-bar-broken"></span>'
+          }
+        </div>
+      </div>
+    `;
+  }
+  dom.previewHexLines.innerHTML = linesHtml;
+  dom.previewPoem.innerHTML = hex.tho.map((line) => `<span>${line}</span>`).join('');
+  dom.previewSummary.textContent = hex.tongQuan;
+  dom.previewAdvice.textContent = `Lời quẻ dạy: ${hex.loiKhuyen}`;
+
+  dom.hexPreviewModal.hidden = false;
+  dom.previewCloseBtn.focus();
+}
+
+function closeHexPreviewModal() {
+  dom.hexPreviewModal.hidden = true;
+  if (lastModalOpener && typeof lastModalOpener.focus === 'function') {
+    lastModalOpener.focus();
+  }
+}
+
 function syncSoundButton() {
   const on = audioEngine.isEnabled();
   dom.toggleSoundBtn.setAttribute('aria-pressed', String(on));
@@ -756,31 +807,12 @@ function initEvents() {
     const hex = getHexagramById(card.dataset.hexId);
     if (!hex) return;
     audioEngine.playTap();
-    const visitorName = dom.visitorNameInput.value.trim();
-    const movingLine = HAO_INSIGHTS[4];
-    const tailored = buildTailoredReading({
-      hexagram: hex,
-      movingLine,
-      topicId: state.topicId,
-      situationId: state.situationId,
-      visitorName,
-    });
-    dom.drawnStickText.textContent = `Quẻ ${hex.code} · ${hex.shortName}`;
-    dom.drawnStickPill.hidden = false;
-    dom.ritualStatus.textContent = `Đang xem Quẻ ${hex.code} · ${hex.name}`;
-    switchTab('draw', false);
-    renderReading(
-      {
-        hexagram: hex,
-        movingLine,
-        topicId: state.topicId,
-        situationId: state.situationId,
-        visitorName,
-        drawnAt: new Date().toISOString(),
-        tailored,
-      },
-      { scrollToCard: true }
-    );
+    openHexPreviewModal(hex, card);
+  });
+
+  dom.previewCloseBtn.addEventListener('click', closeHexPreviewModal);
+  dom.hexPreviewModal.addEventListener('click', (e) => {
+    if (e.target === dom.hexPreviewModal) closeHexPreviewModal();
   });
 
   // History
@@ -842,8 +874,9 @@ function initEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !dom.confirmModal.hidden) {
-      closeConfirmModal();
+    if (e.key === 'Escape') {
+      if (!dom.hexPreviewModal.hidden) closeHexPreviewModal();
+      if (!dom.confirmModal.hidden) closeConfirmModal();
     }
   });
 }

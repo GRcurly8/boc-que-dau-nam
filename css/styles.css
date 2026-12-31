@@ -322,18 +322,21 @@ button {
 }
 
 .mascot-img {
-  width: 176px;
-  height: auto;
+  width: 196px;
+  height: 196px;
+  object-fit: cover;
+  border-radius: var(--r-card);
+  border: 2px solid var(--accent-border);
+  box-shadow: var(--shadow-card);
   display: block;
   user-select: none;
-  -webkit-mask-image: radial-gradient(closest-side, #000 84%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 84%, transparent 100%);
   transform-origin: 50% 80%;
 }
 
 @media (min-width: 480px) {
   .mascot-img {
-    width: 196px;
+    width: 216px;
+    height: 216px;
   }
 }
 
@@ -1431,6 +1434,80 @@ button {
   gap: var(--s-2);
 }
 
+/* Quick-view Hexagram Modal in 64 Quẻ tab */
+.preview-modal-box {
+  max-width: 430px;
+  max-height: min(86dvh, 660px);
+  overflow-y: auto;
+}
+
+.preview-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.preview-title {
+  margin: var(--s-2) 0 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.preview-trigrams {
+  margin: 0 0 var(--s-3);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.preview-hex-row {
+  padding: var(--s-3);
+  border-radius: var(--r-card);
+  background: var(--bg-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.preview-hex-row .hex-lines-stack {
+  width: 82px;
+  flex-shrink: 0;
+}
+
+.preview-poem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.preview-summary {
+  margin: var(--s-3) 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.preview-advice {
+  margin: var(--s-3) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.preview-actions {
+  margin-top: var(--s-4);
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -1463,7 +1540,8 @@ button {
   }
 
   .mascot-img {
-    width: 124px;
+    width: 152px;
+    height: 152px;
   }
 
   .hero-title {
