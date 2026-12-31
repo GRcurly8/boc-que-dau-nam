@@ -1,26 +1,18 @@
 import { HEXAGRAMS, HAO_INSIGHTS, drawRandomHexagram, getHexagramById } from './hexagrams.js';
-import { SURVEY_TOPICS, getTopicById, getSituationById, buildTailoredReading } from './interpreter.js';
+import { analyzeBirthProfile, buildFullOverviewReading } from './interpreter.js';
 import { audioEngine } from './audio.js';
 import { renderFortuneCardBlob } from './card-export.js';
 
-const STORAGE_HISTORY_KEY = 'us_tarot_tet_history_v2';
+const STORAGE_HISTORY_KEY = 'us_tarot_tet_history_v3';
 const MAX_HISTORY_ITEMS = 30;
-
-const OTHER_ASPECTS_META = [
-  { key: 'tinhDuyen', title: 'Tình duyên & gia đạo' },
-  { key: 'suNghiep', title: 'Công việc & học tập' },
-  { key: 'taiLoc', title: 'Tài chính & tiền bạc' },
-  { key: 'sucKhoe', title: 'Sức khỏe & bình an' },
-];
 
 const state = {
   activeTab: 'draw',
-  topicId: 'tinhDuyen',
-  situationId: 'doc_than',
   visitorName: '',
+  birth: { day: '', month: '', year: '' },
   isDrawing: false,
   drawTimers: [],
-  currentReading: null, // { hexagram, movingLine, topicId, situationId, visitorName, drawnAt, tailored }
+  currentReading: null, // { hexagram, movingLine, visitorName, birth, drawnAt, overviewData }
   libraryFilter: 'all',
   libraryQuery: '',
   history: [],
@@ -38,10 +30,12 @@ const dom = {
   iconSoundOn: document.querySelector('.icon-sound-on'),
   iconSoundOff: document.querySelector('.icon-sound-off'),
 
-  topicChips: document.getElementById('topic-chips'),
-  situationLabel: document.getElementById('situation-group-label'),
-  situationGrid: document.getElementById('situation-grid'),
   visitorNameInput: document.getElementById('visitor-name'),
+  dobDayInput: document.getElementById('dob-day'),
+  dobMonthInput: document.getElementById('dob-month'),
+  dobYearInput: document.getElementById('dob-year'),
+  dobPreviewHint: document.getElementById('dob-preview-hint'),
+
   tubeBtn: document.getElementById('tube-trigger-btn'),
   drawnStickPill: document.getElementById('drawn-stick-pill'),
   drawnStickText: document.getElementById('drawn-stick-text'),
@@ -54,23 +48,18 @@ const dom = {
   resRatingBadge: document.getElementById('res-rating-badge'),
   resName: document.getElementById('res-name'),
   resContextLine: document.getElementById('res-context-line'),
-  resVerdict: document.getElementById('res-verdict'),
   resHexLines: document.getElementById('res-hex-lines'),
   resUpperTrigram: document.getElementById('res-upper-trigram'),
   resLowerTrigram: document.getElementById('res-lower-trigram'),
-  resWhy: document.getElementById('res-why'),
-  resDoNow: document.getElementById('res-do-now'),
-  resAvoid: document.getElementById('res-avoid'),
-  resTimingLabel: document.getElementById('res-timing-label'),
-  resTimingNote: document.getElementById('res-timing-note'),
-  resPoem: document.getElementById('res-poem'),
+  resOverview: document.getElementById('res-overview'),
+  resAspectsStream: document.getElementById('res-aspects-stream'),
+  resTimingLine: document.getElementById('res-timing-line'),
   resAdvice: document.getElementById('res-advice'),
+  resPoem: document.getElementById('res-poem'),
   resLuckySwatch: document.getElementById('res-lucky-swatch'),
   resLuckyColor: document.getElementById('res-lucky-color'),
   resLuckyDir: document.getElementById('res-lucky-dir'),
   resLuckyNum: document.getElementById('res-lucky-num'),
-  moreAspectsDetails: document.getElementById('more-aspects-details'),
-  resOtherAspects: document.getElementById('res-other-aspects'),
 
   saveCardBtn: document.getElementById('save-card-btn'),
   shareReadingBtn: document.getElementById('share-reading-btn'),
@@ -130,60 +119,26 @@ function showToast(message) {
 }
 
 /* ==========================================================================
-   2-STEP MINI SURVEY RENDERING
+   DATE OF BIRTH INPUT HELPER (AUTO-ADVANCE + LIVE PROFILE PREVIEW)
    ========================================================================== */
 
-function renderTopicChips() {
-  dom.topicChips.innerHTML = SURVEY_TOPICS.map((topic) => {
-    const selected = topic.id === state.topicId;
-    return `
-      <button
-        type="button"
-        class="topic-chip${selected ? ' is-selected' : ''}"
-        role="radio"
-        aria-checked="${selected}"
-        data-topic-id="${topic.id}"
-      >${topic.label}</button>
-    `;
-  }).join('');
-}
-
-function renderSituationGrid() {
-  const topic = getTopicById(state.topicId);
-  dom.situationLabel.textContent = `2. ${topic.question}`;
-  const validSit = getSituationById(topic.id, state.situationId);
-  state.situationId = validSit.id;
-
-  dom.situationGrid.innerHTML = topic.situations
-    .map((sit) => {
-      const selected = sit.id === state.situationId;
-      return `
-        <button
-          type="button"
-          class="situation-card${selected ? ' is-selected' : ''}"
-          role="radio"
-          aria-checked="${selected}"
-          data-situation-id="${sit.id}"
-        >
-          <span class="sit-label">${sit.label}</span>
-          <span class="sit-hint">${sit.hint}</span>
-        </button>
-      `;
-    })
-    .join('');
-}
-
-function refreshCurrentReadingIfOpen() {
-  if (!state.currentReading || dom.resultContainer.hidden) return;
-  const visitorName = dom.visitorNameInput.value.trim();
-  const updated = {
-    ...state.currentReading,
-    topicId: state.topicId,
-    situationId: state.situationId,
-    visitorName,
+function readBirthInputs() {
+  return {
+    day: dom.dobDayInput.value.replace(/\D/g, ''),
+    month: dom.dobMonthInput.value.replace(/\D/g, ''),
+    year: dom.dobYearInput.value.replace(/\D/g, ''),
   };
-  updated.tailored = buildTailoredReading(updated);
-  renderReading(updated, { scrollToCard: false, updateUrl: false });
+}
+
+function updateDobHint() {
+  state.birth = readBirthInputs();
+  const profile = analyzeBirthProfile(state.birth);
+  if (profile.badgeText) {
+    dom.dobPreviewHint.textContent = `Đã nhận diện: ${profile.badgeText}`;
+    dom.dobPreviewHint.hidden = false;
+  } else {
+    dom.dobPreviewHint.hidden = true;
+  }
 }
 
 /* ==========================================================================
@@ -245,9 +200,9 @@ function addHistoryEntry(reading) {
   state.history.unshift({
     hexagramId: reading.hexagram.id,
     movingPos: reading.movingLine.pos,
-    topicId: reading.topicId,
-    situationId: reading.situationId,
     visitorName: reading.visitorName || '',
+    birth: reading.birth || { day: '', month: '', year: '' },
+    contextLine: reading.overviewData.contextLine,
     drawnAt: reading.drawnAt,
   });
   state.history = state.history.slice(0, MAX_HISTORY_ITEMS);
@@ -265,7 +220,7 @@ function updateHistoryBadge() {
 }
 
 /* ==========================================================================
-   READING RESULT RENDERER
+   FULL OVERVIEW READING RENDERER
    ========================================================================== */
 
 function createMiniHexHtml(lines) {
@@ -283,20 +238,16 @@ function createMiniHexHtml(lines) {
 
 function renderReading(reading, { scrollToCard = true, updateUrl = true } = {}) {
   state.currentReading = reading;
-  const { hexagram, movingLine, visitorName, tailored } = reading;
+  const { hexagram, movingLine, overviewData } = reading;
 
   dom.resCode.textContent = `Quẻ ${hexagram.code} / 64 · ${hexagram.han} · Hành ${hexagram.element}`;
   dom.resRatingBadge.className = `status-tag tag-${hexagram.rating}`;
   dom.resRatingBadge.textContent = hexagram.ratingMeta.label;
 
   dom.resName.textContent = hexagram.name;
-  dom.resContextLine.textContent = visitorName
-    ? `${visitorName} · ${tailored.topic.label} · ${tailored.situation.label}`
-    : `${tailored.topic.label} · ${tailored.situation.label}`;
+  dom.resContextLine.textContent = overviewData.contextLine;
 
-  dom.resVerdict.textContent = tailored.verdict;
-
-  // Render 6 lines (Hào 6 at top down to Hào 1 at bottom)
+  // Render 6 lines (Hào 6 top -> Hào 1 bottom)
   dom.resHexLines.setAttribute(
     'aria-label',
     `Tượng quẻ ${hexagram.name}, trên ${hexagram.upperTrigram.name}, dưới ${hexagram.lowerTrigram.name}`
@@ -322,34 +273,32 @@ function renderReading(reading, { scrollToCard = true, updateUrl = true } = {}) 
 
   dom.resUpperTrigram.textContent = `Trên: ${hexagram.upperTrigram.name} (${hexagram.upperTrigram.nature})`;
   dom.resLowerTrigram.textContent = `Dưới: ${hexagram.lowerTrigram.name} (${hexagram.lowerTrigram.nature})`;
-  dom.resWhy.textContent = tailored.whyThisHexagram;
+  dom.resOverview.textContent = overviewData.overview;
 
-  dom.resDoNow.textContent = tailored.doNow;
-  dom.resAvoid.textContent = tailored.avoid;
-  dom.resTimingLabel.textContent = tailored.timingLabel;
-  dom.resTimingNote.textContent = tailored.timingNote;
+  // Toàn bộ 4 phương diện hiện sẵn thành 1 tràng thông điệp
+  dom.resAspectsStream.innerHTML = overviewData.aspects
+    .map(
+      (asp) => `
+      <div class="note-row">
+        <span class="note-dot ${asp.dot}" aria-hidden="true"></span>
+        <div class="note-content">
+          <span class="note-title">${asp.title}</span>
+          <p class="note-text">${asp.text}</p>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+
+  dom.resTimingLine.textContent = `${overviewData.timingLabel}: ${overviewData.timingNote}`;
+  dom.resAdvice.textContent = `Lời quẻ dạy: ${overviewData.advice}`;
 
   dom.resPoem.innerHTML = hexagram.tho.map((line) => `<span>${line}</span>`).join('');
-  dom.resAdvice.textContent = `Lời dặn thêm: ${tailored.advice}`;
 
   dom.resLuckySwatch.style.backgroundColor = hexagram.lucky.colorHex;
   dom.resLuckyColor.textContent = hexagram.lucky.color;
   dom.resLuckyDir.textContent = hexagram.lucky.direction;
   dom.resLuckyNum.textContent = hexagram.lucky.numbers;
-
-  // Populate collapsible other aspects (excluding the primary topic already covered in detail)
-  const others = OTHER_ASPECTS_META.filter((item) => item.key !== tailored.topic.id);
-  dom.moreAspectsDetails.open = false;
-  dom.resOtherAspects.innerHTML = others
-    .map(
-      (item) => `
-      <div class="other-aspect-item">
-        <span class="other-aspect-title">${item.title}</span>
-        <p class="other-aspect-text">${hexagram[item.key]}</p>
-      </div>
-    `
-    )
-    .join('');
 
   dom.resultContainer.hidden = false;
   dom.resultContainer.style.animation = 'none';
@@ -359,8 +308,8 @@ function renderReading(reading, { scrollToCard = true, updateUrl = true } = {}) 
   if (updateUrl && window.history && window.history.replaceState) {
     const url = new URL(window.location.href);
     url.searchParams.set('que', String(hexagram.id));
-    url.searchParams.set('muc', tailored.topic.id);
-    url.searchParams.set('tt', tailored.situation.id);
+    url.searchParams.delete('muc');
+    url.searchParams.delete('tt');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -375,7 +324,7 @@ function renderReading(reading, { scrollToCard = true, updateUrl = true } = {}) 
 }
 
 /* ==========================================================================
-   DRAW RITUAL
+   4-SECOND RANDOM DRAW RITUAL
    ========================================================================== */
 
 function clearDrawTimers() {
@@ -387,25 +336,25 @@ function triggerDrawRitual() {
   clearDrawTimers();
 
   const visitorName = dom.visitorNameInput.value.trim();
+  const birth = readBirthInputs();
   state.visitorName = visitorName;
+  state.birth = birth;
 
   const { hexagram, movingLine, drawnAt } = drawRandomHexagram();
-  const tailored = buildTailoredReading({
+  const overviewData = buildFullOverviewReading({
     hexagram,
     movingLine,
-    topicId: state.topicId,
-    situationId: state.situationId,
     visitorName,
+    birth,
   });
 
   const reading = {
     hexagram,
     movingLine,
-    topicId: state.topicId,
-    situationId: state.situationId,
     visitorName,
+    birth,
     drawnAt,
-    tailored,
+    overviewData,
   };
 
   if (prefersReducedMotion()) {
@@ -457,7 +406,7 @@ function triggerDrawRitual() {
 }
 
 /* ==========================================================================
-   LIBRARY & HISTORY RENDERING
+   64 HEXAGRAMS LIBRARY (SORTED BEST -> WORST + IN-PLACE QUICK PREVIEW MODAL)
    ========================================================================== */
 
 function renderLibrary() {
@@ -523,16 +472,14 @@ function renderHistory() {
     .map((entry, idx) => {
       const hex = getHexagramById(entry.hexagramId);
       if (!hex) return '';
-      const topic = getTopicById(entry.topicId);
-      const sit = getSituationById(topic.id, entry.situationId);
-      const who = entry.visitorName ? `${entry.visitorName} · ` : '';
+      const sub = entry.contextLine || 'Tổng quan đầu năm';
       return `
         <button type="button" class="history-item" data-history-index="${idx}">
           <div class="history-left">
             ${createMiniHexHtml(hex.lines)}
             <div class="history-info">
               <span class="history-title">Quẻ ${hex.code} · ${hex.name}</span>
-              <span class="history-meta">${who}${topic.label} · ${sit.label}</span>
+              <span class="history-meta">${sub} · Hào ${entry.movingPos || 5}</span>
             </div>
           </div>
           <div class="history-right">
@@ -557,8 +504,8 @@ async function handleSaveCard() {
   span.textContent = 'Đang tạo ảnh...';
 
   try {
-    const { hexagram, movingLine, tailored, visitorName } = state.currentReading;
-    const blob = await renderFortuneCardBlob({ hexagram, movingLine, tailored, visitorName });
+    const { hexagram, movingLine, overviewData } = state.currentReading;
+    const blob = await renderFortuneCardBlob({ hexagram, movingLine, overviewData });
     if (!blob) throw new Error('Không tạo được ảnh');
 
     const fileName = `us-tarot-que-${hexagram.code}-${normalizeVietnamese(hexagram.shortName).replace(/\s+/g, '-')}.png`;
@@ -601,19 +548,19 @@ async function handleSaveCard() {
 
 async function handleShareReading() {
   if (!state.currentReading) return;
-  const { hexagram, tailored, visitorName } = state.currentReading;
-  const shareUrl = `${window.location.origin}${window.location.pathname}?que=${hexagram.id}&muc=${tailored.topic.id}&tt=${tailored.situation.id}`;
-  const who = visitorName ? `${visitorName} · ` : '';
+  const { hexagram, overviewData } = state.currentReading;
+  const shareUrl = `${window.location.origin}${window.location.pathname}?que=${hexagram.id}`;
 
   const text = [
     `US Tarot House · Gieo quẻ đầu năm`,
-    `${who}${tailored.topic.label} (${tailored.situation.label})`,
+    overviewData.contextLine,
     `Quẻ ${hexagram.code}/64: ${hexagram.name} (${hexagram.han}) · ${hexagram.ratingMeta.label}`,
     '',
-    tailored.verdict,
-    `Nên làm: ${tailored.doNow}`,
-    `Nên tránh: ${tailored.avoid}`,
+    overviewData.overview,
     '',
+    ...overviewData.aspects.map((a) => `• ${a.title}: ${a.text}`),
+    '',
+    `Lời quẻ dạy: ${overviewData.advice}`,
     `Gieo quẻ của bạn tại: ${shareUrl}`,
   ].join('\n');
 
@@ -632,7 +579,7 @@ async function handleShareReading() {
 
   try {
     await navigator.clipboard.writeText(text);
-    showToast('Đã sao chép lời luận quẻ và đường dẫn');
+    showToast('Đã sao chép trọn bộ lời luận và đường dẫn');
   } catch {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -647,7 +594,7 @@ async function handleShareReading() {
 }
 
 /* ==========================================================================
-   MODAL & EVENTS
+   MODALS & EVENTS
    ========================================================================== */
 
 let lastModalOpener = null;
@@ -730,38 +677,35 @@ function initEvents() {
     showToast(on ? 'Đã bật âm thanh ống xăm' : 'Đã tắt âm thanh');
   });
 
-  // Survey Step 1: Topic
-  dom.topicChips.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-topic-id]');
-    if (!btn) return;
-    audioEngine.playTap();
-    state.topicId = btn.dataset.topicId;
-    const topic = getTopicById(state.topicId);
-    state.situationId = topic.situations[0].id;
-    renderTopicChips();
-    renderSituationGrid();
-    refreshCurrentReadingIfOpen();
+  // Auto-clean & auto-advance DOB fields for effortless mobile entry
+  dom.dobDayInput.addEventListener('input', () => {
+    dom.dobDayInput.value = dom.dobDayInput.value.replace(/\D/g, '').slice(0, 2);
+    updateDobHint();
+    if (dom.dobDayInput.value.length === 2) dom.dobMonthInput.focus();
   });
 
-  // Survey Step 2: Situation
-  dom.situationGrid.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-situation-id]');
-    if (!btn) return;
-    audioEngine.playTap();
-    state.situationId = btn.dataset.situationId;
-    renderSituationGrid();
-    refreshCurrentReadingIfOpen();
+  dom.dobMonthInput.addEventListener('input', () => {
+    dom.dobMonthInput.value = dom.dobMonthInput.value.replace(/\D/g, '').slice(0, 2);
+    updateDobHint();
+    if (dom.dobMonthInput.value.length === 2) dom.dobYearInput.focus();
+  });
+
+  dom.dobYearInput.addEventListener('input', () => {
+    dom.dobYearInput.value = dom.dobYearInput.value.replace(/\D/g, '').slice(0, 4);
+    updateDobHint();
   });
 
   dom.tubeBtn.addEventListener('click', triggerDrawRitual);
   dom.drawCtaBtn.addEventListener('click', triggerDrawRitual);
 
-  dom.visitorNameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
-      e.preventDefault();
-      dom.visitorNameInput.blur();
-      triggerDrawRitual();
-    }
+  [dom.visitorNameInput, dom.dobYearInput].forEach((inp) => {
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        inp.blur();
+        triggerDrawRitual();
+      }
+    });
   });
 
   dom.saveCardBtn.addEventListener('click', handleSaveCard);
@@ -827,18 +771,12 @@ function initEvents() {
     if (!hex) return;
     audioEngine.playTap();
 
-    state.topicId = getTopicById(entry.topicId).id;
-    state.situationId = getSituationById(state.topicId, entry.situationId).id;
-    renderTopicChips();
-    renderSituationGrid();
-
     const movingLine = HAO_INSIGHTS[(entry.movingPos || 5) - 1] || HAO_INSIGHTS[4];
-    const tailored = buildTailoredReading({
+    const overviewData = buildFullOverviewReading({
       hexagram: hex,
       movingLine,
-      topicId: state.topicId,
-      situationId: state.situationId,
       visitorName: entry.visitorName || '',
+      birth: entry.birth || {},
     });
 
     dom.drawnStickText.textContent = `Quẻ ${hex.code} · ${hex.shortName}`;
@@ -849,11 +787,10 @@ function initEvents() {
       {
         hexagram: hex,
         movingLine,
-        topicId: state.topicId,
-        situationId: state.situationId,
         visitorName: entry.visitorName || '',
+        birth: entry.birth || {},
         drawnAt: entry.drawnAt,
-        tailored,
+        overviewData,
       },
       { scrollToCard: true }
     );
@@ -888,22 +825,12 @@ function initDeepLink() {
   const hex = getHexagramById(queId);
   if (!hex) return;
 
-  const muc = params.get('muc');
-  const tt = params.get('tt');
-  if (muc) {
-    state.topicId = getTopicById(muc).id;
-    state.situationId = getSituationById(state.topicId, tt).id;
-    renderTopicChips();
-    renderSituationGrid();
-  }
-
   const movingLine = HAO_INSIGHTS[4];
-  const tailored = buildTailoredReading({
+  const overviewData = buildFullOverviewReading({
     hexagram: hex,
     movingLine,
-    topicId: state.topicId,
-    situationId: state.situationId,
     visitorName: '',
+    birth: {},
   });
   dom.drawnStickText.textContent = `Quẻ ${hex.code} · ${hex.shortName}`;
   dom.drawnStickPill.hidden = false;
@@ -912,19 +839,16 @@ function initDeepLink() {
     {
       hexagram: hex,
       movingLine,
-      topicId: state.topicId,
-      situationId: state.situationId,
       visitorName: '',
+      birth: {},
       drawnAt: new Date().toISOString(),
-      tailored,
+      overviewData,
     },
     { scrollToCard: true, updateUrl: false }
   );
 }
 
 function boot() {
-  renderTopicChips();
-  renderSituationGrid();
   loadHistory();
   syncSoundButton();
   initEvents();

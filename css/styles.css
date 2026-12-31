@@ -364,15 +364,15 @@ button {
   font-weight: 500;
 }
 
-/* 2-Step Mini Survey */
-.survey-box {
-  margin-top: var(--s-3);
+/* Simple Form: Name + Date of Birth */
+.simple-form {
+  margin-top: var(--s-4);
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
+  gap: var(--s-3);
 }
 
-.survey-step {
+.form-group {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
@@ -384,100 +384,7 @@ button {
   color: var(--text-secondary);
 }
 
-/* Step 1: Topic Chips */
-.topic-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-}
-
-.topic-chip {
-  min-height: 40px;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-control);
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-raised);
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
-}
-
-.topic-chip:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.topic-chip:active {
-  transform: scale(0.98);
-}
-
-.topic-chip.is-selected {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* Step 2: Situation 2x2 Grid */
-.situation-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--s-2);
-}
-
-.situation-card {
-  min-height: 60px;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-control);
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
-}
-
-.situation-card:hover {
-  background: var(--bg-raised);
-}
-
-.situation-card:active {
-  transform: scale(0.98);
-}
-
-.situation-card.is-selected {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.sit-label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary);
-  line-height: 1.3;
-}
-
-.situation-card.is-selected .sit-label {
-  color: var(--accent-ink);
-}
-
-.sit-hint {
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.35;
-}
-
-/* Optional Name Input */
-.name-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-}
-
-.name-field input {
+.simple-form input {
   width: 100%;
   min-height: 44px;
   padding: var(--s-2) var(--s-3);
@@ -489,14 +396,32 @@ button {
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
 }
 
-.name-field input::placeholder {
+.simple-form input::placeholder {
   color: var(--text-muted);
 }
 
-.name-field input:focus {
+.simple-form input:focus {
   outline: none;
   background: var(--bg-card);
   border-color: var(--accent);
+}
+
+.dob-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  gap: var(--s-2);
+}
+
+.dob-cell input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dob-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-ink);
 }
 
 /* Primary & Secondary Controls */
@@ -785,12 +710,29 @@ button {
   min-width: 0;
 }
 
-.body-copy {
+.overview-text {
   margin: 0;
   font-size: 14px;
   line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.full-stream-section {
+  margin-top: var(--s-4);
+}
+
+.advice-in-box {
+  margin: var(--s-2) 0 0;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
+
+/* 4-Aspect Full Message Stream Dots */
+.dot-career { background-color: #2563EB; }
+.dot-money  { background-color: var(--butter-gold); }
+.dot-love   { background-color: var(--accent); }
+.dot-health { background-color: #16A34A; }
 
 /* Block 3: Crisp 3-Point Actionable Notes */
 .action-notes {

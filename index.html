@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#F6EFE4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="description" content="US Tarot House · Gieo quẻ Kinh Dịch đầu năm theo đúng tình huống của bạn: tình duyên, công việc, tài chính, bình an. Luận quẻ sát thực tế, ngắn gọn và dễ thương." />
+  <meta name="description" content="US Tarot House · Gieo quẻ Kinh Dịch đầu năm ngẫu nhiên, nhận trọn bộ thông điệp tổng quan về công việc, học tập, tài chính, tình duyên và sức khỏe." />
   <meta property="og:title" content="US Tarot House · Gieo Quẻ Đầu Năm" />
-  <meta property="og:description" content="Chọn đúng hoàn cảnh của bạn, lắc ống xăm xin 1 trong 64 quẻ Kinh Dịch và nhận lời luận sát tình huống nhất." />
+  <meta property="og:description" content="Nhập tên và ngày sinh, lắc ống xăm xin ngẫu nhiên 1 trong 64 quẻ Kinh Dịch và đọc trọn thông điệp năm mới." />
   <meta property="og:type" content="website" />
   <title>US Tarot House · Gieo Quẻ Đầu Năm</title>
   <link rel="icon" type="image/jpeg" href="./assets/us-tarot-logo.jpg" />
@@ -20,10 +20,10 @@
 <body>
   <a class="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
 
-  <!-- Dải chỉ đỏ lì xì mảnh đầu trang tạo chất Tết nhẹ nhàng -->
+  <!-- Dải chỉ đỏ lì xì mảnh đầu trang -->
   <div class="tet-ribbon" aria-hidden="true"></div>
 
-  <!-- Thanh đầu trang gọn gàng với logo chính thức của US Tarot House -->
+  <!-- Thanh đầu trang với logo chính thức US Tarot House -->
   <header class="top-bar">
     <div class="top-bar-inner">
       <button type="button" class="brand-btn" id="brand-home-btn" aria-label="Về trang Gieo quẻ đầu năm của US Tarot House">
@@ -63,16 +63,16 @@
   </header>
 
   <main id="main-content" class="app-shell">
-    <!-- ==================== TAB 1: KHẢO SÁT NHỎ & GIEO QUẺ ==================== -->
+    <!-- ==================== TAB 1: GIEO QUẺ NGẪU NHIÊN ==================== -->
     <section id="view-draw" class="view-panel is-active" aria-labelledby="hero-heading">
       <div class="ritual-card">
         <div class="hero-block">
           <div class="hero-copy">
             <h1 id="hero-heading" class="hero-title">Gieo quẻ đầu năm</h1>
-            <p class="hero-subtitle">Chọn đúng tình huống bạn đang gặp để lá quẻ giải sát thực tế nhất</p>
+            <p class="hero-subtitle">Nhập tên và ngày sinh rồi lắc ống xăm để nhận trọn thông điệp năm mới ngẫu nhiên</p>
           </div>
 
-          <!-- Minh họa mèo Tết xin xăm của US Tarot House -->
+          <!-- Mèo Tết xin xăm -->
           <button
             type="button"
             id="tube-trigger-btn"
@@ -83,8 +83,8 @@
               src="./assets/tet-kitty-tube.jpg"
               alt="Mèo đội nón lá hoa đào mặc áo dài đỏ ôm ống xăm Tết giữa bánh chưng, lì xì và hoa mai"
               class="mascot-img"
-              width="220"
-              height="220"
+              width="216"
+              height="216"
               fetchpriority="high"
             />
             <span id="drawn-stick-pill" class="drawn-stick-pill" hidden>
@@ -93,28 +93,61 @@
           </button>
         </div>
 
-        <!-- Khảo sát nhỏ 2 bước (2 chạm là xong) -->
-        <div class="survey-box">
-          <div class="survey-step">
-            <span class="step-label" id="topic-group-label">1. Bạn muốn hỏi chuyện gì</span>
-            <div id="topic-chips" class="topic-chips" role="radiogroup" aria-labelledby="topic-group-label"></div>
-          </div>
-
-          <div class="survey-step">
-            <span class="step-label" id="situation-group-label">2. Chuyện tình cảm của bạn dạo này sao rồi?</span>
-            <div id="situation-grid" class="situation-grid" role="radiogroup" aria-labelledby="situation-group-label"></div>
-          </div>
-
-          <div class="name-field">
-            <label for="visitor-name" class="sr-only">Tên gọi của bạn (không bắt buộc)</label>
+        <!-- Form siêu gọn: Tên + Ngày tháng năm sinh -->
+        <div class="simple-form">
+          <div class="form-group">
+            <label for="visitor-name" class="step-label">Tên gọi của bạn</label>
             <input
               type="text"
               id="visitor-name"
               name="visitorName"
               maxlength="36"
               autocomplete="name"
-              placeholder="Tên gọi của bạn (tùy chọn, in lên lá quẻ)"
+              placeholder="Ví dụ: Minh Anh, Mèo Con (không bắt buộc)"
             />
+          </div>
+
+          <div class="form-group">
+            <span class="step-label" id="dob-group-label">Ngày tháng năm sinh (để luận chuẩn theo độ tuổi đi học / đi làm)</span>
+            <div class="dob-row" role="group" aria-labelledby="dob-group-label">
+              <div class="dob-cell">
+                <label for="dob-day" class="sr-only">Ngày sinh</label>
+                <input
+                  type="text"
+                  id="dob-day"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="2"
+                  autocomplete="bday-day"
+                  placeholder="Ngày"
+                />
+              </div>
+              <div class="dob-cell">
+                <label for="dob-month" class="sr-only">Tháng sinh</label>
+                <input
+                  type="text"
+                  id="dob-month"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="2"
+                  autocomplete="bday-month"
+                  placeholder="Tháng"
+                />
+              </div>
+              <div class="dob-cell dob-year">
+                <label for="dob-year" class="sr-only">Năm sinh</label>
+                <input
+                  type="text"
+                  id="dob-year"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="4"
+                  autocomplete="bday-year"
+                  placeholder="Năm sinh"
+                />
+              </div>
+            </div>
+            <p id="dob-preview-hint" class="dob-hint" aria-live="polite" hidden></p>
           </div>
         </div>
 
@@ -126,7 +159,7 @@
         </div>
       </div>
 
-      <!-- ==================== KẾT QUẢ LÁ QUẺ & LUẬN GIẢI SÁT TÌNH HUỐNG ==================== -->
+      <!-- ==================== TRỌN BỘ THÔNG ĐIỆP LÁ QUẺ TỔNG QUAN ==================== -->
       <article id="result-container" class="result-card" aria-live="polite" hidden>
         <div class="result-head">
           <div class="result-meta-row">
@@ -139,17 +172,11 @@
             <path d="M2 6.5 Q 34 1.5, 66 5.5 T 130 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
           </svg>
 
-          <p id="res-context-line" class="result-context">Tình duyên · Độc thân</p>
+          <p id="res-context-line" class="result-context">Thông điệp tổng quan đầu năm</p>
         </div>
 
-        <!-- Khối 1: Chốt thẳng vào tình huống khách vừa chọn -->
-        <section class="verdict-box" aria-labelledby="verdict-heading">
-          <h3 id="verdict-heading" class="block-label">Lời quẻ dành riêng cho bạn</h3>
-          <p id="res-verdict" class="verdict-text"></p>
-        </section>
-
-        <!-- Khối 2: Tượng 6 hào + giải thích sát quẻ Kinh Dịch -->
-        <section class="hex-meaning-box" aria-labelledby="meaning-heading">
+        <!-- Tượng 6 hào + Tổng quan năm mới -->
+        <section class="hex-meaning-box" aria-labelledby="overview-heading">
           <div class="hex-figure-col">
             <div id="res-hex-lines" class="hex-lines-stack" role="img" aria-label="Biểu tượng 6 hào"></div>
             <div class="trigram-caption">
@@ -159,42 +186,27 @@
           </div>
 
           <div class="hex-explain-col">
-            <h3 id="meaning-heading" class="block-label">Vì sao ra quẻ này</h3>
-            <p id="res-why" class="body-copy"></p>
+            <h3 id="overview-heading" class="block-label">Tổng quan vận khí năm mới</h3>
+            <p id="res-overview" class="overview-text"></p>
           </div>
         </section>
 
-        <!-- Khối 3: 3 gạch đầu dòng hành động cực gọn & sát thực tế -->
-        <section class="action-notes" aria-label="Gợi ý thực tế từ quẻ">
-          <div class="note-row">
-            <span class="note-dot dot-do" aria-hidden="true"></span>
-            <div class="note-content">
-              <span class="note-title">Nên làm</span>
-              <p id="res-do-now" class="note-text"></p>
-            </div>
-          </div>
-
-          <div class="note-row">
-            <span class="note-dot dot-avoid" aria-hidden="true"></span>
-            <div class="note-content">
-              <span class="note-title">Nên tránh</span>
-              <p id="res-avoid" class="note-text"></p>
-            </div>
-          </div>
-
-          <div class="note-row">
-            <span class="note-dot dot-timing" aria-hidden="true"></span>
-            <div class="note-content">
-              <span id="res-timing-label" class="note-title">Hào 5 · Điểm rơi vượng nhất</span>
-              <p id="res-timing-note" class="note-text"></p>
-            </div>
-          </div>
+        <!-- Tràng thông điệp đủ cả 4 phương diện hiển thị trọn vẹn một lượt -->
+        <section class="full-stream-section" aria-labelledby="stream-heading">
+          <h3 id="stream-heading" class="block-label">Thông điệp từng phương diện</h3>
+          <div id="res-aspects-stream" class="action-notes"></div>
         </section>
 
-        <!-- Khối 4: Thơ quẻ đầu xuân + Quẻ dạy + Cát tường -->
+        <!-- Hào ứng nghiệm & lời nhắn chung -->
+        <section class="verdict-box" aria-labelledby="timing-heading">
+          <h3 id="timing-heading" class="block-label">Nhịp thời điểm & lời quẻ dạy</h3>
+          <p id="res-timing-line" class="verdict-text"></p>
+          <p id="res-advice" class="advice-in-box"></p>
+        </section>
+
+        <!-- Thơ quẻ 4 câu + Gợi ý cát lành -->
         <section class="poem-and-lucky">
           <div id="res-poem" class="poem-lines"></div>
-          <p id="res-advice" class="advice-line"></p>
 
           <div class="lucky-grid" aria-label="Gợi ý cát lành năm mới">
             <div class="lucky-item">
@@ -215,18 +227,7 @@
           </div>
         </section>
 
-        <!-- Khối 5: Thu gọn các mặt còn lại để không bị dài dòng -->
-        <details id="more-aspects-details" class="more-aspects">
-          <summary class="more-aspects-summary">
-            <span>Xem thêm các mặt khác của quẻ này</span>
-            <svg class="chevron-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </summary>
-          <div id="res-other-aspects" class="other-aspects-list"></div>
-        </details>
-
-        <!-- Hành động lưu ảnh / chia sẻ / gieo lại -->
+        <!-- Lưu ảnh / Chia sẻ / Gieo lại -->
         <div class="result-actions">
           <button type="button" id="save-card-btn" class="btn-primary">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -250,7 +251,7 @@
         </div>
 
         <div class="redraw-row">
-          <button type="button" id="redraw-btn" class="btn-quiet-link">Đổi tình huống hoặc gieo quẻ mới</button>
+          <button type="button" id="redraw-btn" class="btn-quiet-link">Lắc ống xăm gieo quẻ khác</button>
         </div>
       </article>
     </section>
@@ -308,13 +309,13 @@
 
       <div id="history-empty" class="empty-card">
         <p class="empty-title">Bạn chưa gieo lá quẻ nào</p>
-        <p class="empty-sub">Chọn tình huống của bạn và lắc ống xăm đầu năm nhé</p>
+        <p class="empty-sub">Lắc ống xăm đầu năm để nhận trọn bộ thông điệp nhé</p>
         <button type="button" id="go-draw-btn" class="btn-primary btn-inline">Gieo quẻ ngay</button>
       </div>
     </section>
   </main>
 
-  <!-- Thanh điều hướng dưới cùng gọn, yên tĩnh, chuẩn mobile -->
+  <!-- Thanh điều hướng dưới cùng -->
   <nav class="bottom-nav" aria-label="Điều hướng chính">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-item is-active" data-tab="draw" aria-current="page">
@@ -383,7 +384,7 @@
     </div>
   </div>
 
-  <!-- Toast thông báo nhẹ nhàng -->
+  <!-- Toast thông báo nhẹ -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <!-- Nhạc lắc ống xăm gọn nhẹ (~54 KB M4A) tải sẵn để phát tức thì -->
