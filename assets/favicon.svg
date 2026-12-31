@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="lacquer" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#C81E1E"/>
+      <stop offset="100%" stop-color="#6B0A0E"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE79C"/>
+      <stop offset="50%" stop-color="#D4A13B"/>
+      <stop offset="100%" stop-color="#9A6B16"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#lacquer)" stroke="url(#gold)" stroke-width="3"/>
+  <rect x="9" y="9" width="46" height="46" rx="9" fill="none" stroke="url(#gold)" stroke-width="1.2" opacity="0.7"/>
+  <!-- Hexagram Thai (3 broken top, 3 solid bottom) symbolizing Tam Duong Khai Thai -->
+  <g fill="url(#gold)">
+    <rect x="17" y="16" width="12" height="3.5" rx="1.5"/>
+    <rect x="35" y="16" width="12" height="3.5" rx="1.5"/>
+    <rect x="17" y="23" width="12" height="3.5" rx="1.5"/>
+    <rect x="35" y="23" width="12" height="3.5" rx="1.5"/>
+    <rect x="17" y="30" width="12" height="3.5" rx="1.5"/>
+    <rect x="35" y="30" width="12" height="3.5" rx="1.5"/>
+    <rect x="17" y="37" width="30" height="3.5" rx="1.5"/>
+    <rect x="17" y="44" width="30" height="3.5" rx="1.5"/>
+  </g>
+</svg>
